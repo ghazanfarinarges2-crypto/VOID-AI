@@ -1,0 +1,231 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090711">
+<title>VOID AI 2.0</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:radial-gradient(ellipse at top,#291442,#090711 65%);
+ color:#f5efff;
+ font-family:Tahoma,Arial,sans-serif;
+ min-height:100vh;
+}
+button,textarea{font:inherit}
+.app{display:flex;min-height:100vh}
+.sidebar{
+ width:260px;background:#0d0b15;
+ border-left:1px solid #302542;
+ padding:22px;display:flex;flex-direction:column;gap:18px;
+}
+.logo{font-size:27px;font-weight:900;color:#b986ff}
+.logo small{display:block;font-size:10px;color:#9585a8;margin-top:7px}
+.new{
+ padding:13px;border:0;border-radius:12px;
+ background:linear-gradient(120deg,#783ee5,#bd42bd);
+ color:white;cursor:pointer;font-weight:bold
+}
+.history-title{color:#998ba9;font-size:12px}
+.history{display:flex;flex-direction:column;gap:8px}
+.history button{
+ background:#191424;border:1px solid #302542;
+ color:white;padding:11px;border-radius:9px;
+ text-align:right;cursor:pointer;overflow:hidden;
+ text-overflow:ellipsis;white-space:nowrap
+}
+main{
+ flex:1;max-width:1000px;width:100%;margin:auto;
+ padding:25px;display:flex;flex-direction:column;
+ min-height:100vh
+}
+.top{display:flex;justify-content:space-between;color:#a99bb8;font-size:12px}
+.status{color:#c7a2ff;border:1px solid #65428c;padding:7px 12px;border-radius:20px}
+.welcome{text-align:center;margin:auto 0 25px}
+.orb{
+ width:80px;height:80px;border-radius:25px;
+ margin:0 auto 20px;display:grid;place-items:center;
+ font-size:38px;background:linear-gradient(145deg,#984cff,#351b59);
+ box-shadow:0 0 50px #9b5cff55
+}
+h1{font-size:clamp(28px,5vw,43px);margin:0 0 12px}
+.welcome p{color:#a99bb8;line-height:2}
+.chat{display:flex;flex-direction:column;gap:15px;overflow:auto;max-height:58vh}
+.msg{
+ max-width:85%;padding:14px 16px;
+ border-radius:15px;line-height:2;
+ white-space:pre-wrap;overflow-wrap:anywhere
+}
+.user{align-self:flex-start;background:#302044;border:1px solid #57377a}
+.bot{align-self:flex-end;background:#151220;border:1px solid #352746}
+.composer{
+ margin-top:18px;background:#151220;
+ border:1px solid #40304f;border-radius:17px;
+ padding:10px;display:flex;gap:10px;align-items:end
+}
+textarea{
+ flex:1;resize:none;min-height:48px;max-height:140px;
+ background:transparent;border:0;outline:0;
+ color:white;padding:12px;line-height:1.8
+}
+.send{
+ width:48px;height:48px;border:0;border-radius:12px;
+ background:linear-gradient(135deg,#8849e8,#c34cc5);
+ color:white;font-size:20px;cursor:pointer
+}
+.hint{text-align:center;color:#81758f;font-size:11px;margin-top:10px}
+@media(max-width:700px){
+ .app{flex-direction:column}
+ .sidebar{width:100%;padding:13px 17px;border-left:0;border-bottom:1px solid #302542}
+ .logo{font-size:21px}
+ .history-title,.history{display:none}
+ .new{position:absolute;left:15px;top:12px;padding:10px}
+ main{padding:18px;min-height:calc(100vh - 70px)}
+ .msg{max-width:95%}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<aside class="sidebar">
+ <div class="logo">VOID AI
+  <small>THINK BEYOND THE VOID</small>
+ </div>
+
+ <button class="new" onclick="newChat()">＋ گفت‌وگوی جدید</button>
+
+ <div class="history-title">گفت‌وگوهای قبلی</div>
+ <div class="history" id="history"></div>
+</aside>
+
+<main>
+ <div class="top">
+  <span>VOID AI / VERSION 2.0</span>
+  <span class="status">● ONLINE UI</span>
+ </div>
+
+ <section class="welcome" id="welcome">
+  <div class="orb">✦</div>
+  <h1>به VOID AI خوش آمدی</h1>
+  <p>اینجا نقطه شروع ایده‌های بزرگ توست.</p>
+ </section>
+
+ <section class="chat" id="chat"></section>
+
+ <div class="composer">
+  <textarea id="prompt" rows="1"
+   placeholder="پیامت را بنویس..."></textarea>
+  <button class="send" onclick="sendMessage()">➤</button>
+ </div>
+
+ <div class="hint">Enter برای ارسال | Shift + Enter برای خط جدید</div>
+</main>
+</div>
+
+<script>
+const STORAGE="VOID_AI_MESSAGES";
+let chats=[];
+let active=[];
+
+function load(){
+ try{
+  chats=JSON.parse(localStorage.getItem(STORAGE)||"[]");
+ }catch(e){chats=[]}
+ renderHistory();
+}
+
+function save(){
+ try{
+  localStorage.setItem(STORAGE,JSON.stringify(chats));
+ }catch(e){
+  alert("ذخیره‌سازی مرورگر در دسترس نیست.");
+ }
+}
+
+function renderHistory(){
+ const box=document.getElementById("history");
+ box.replaceChildren();
+
+ chats.forEach((c,i)=>{
+  const b=document.createElement("button");
+  b.textContent=c.title;
+  b.onclick=()=>openChat(i);
+  box.appendChild(b);
+ });
+}
+
+function draw(){
+ const box=document.getElementById("chat");
+ box.replaceChildren();
+
+ document.getElementById("welcome").style.display=
+  active.length?"none":"block";
+
+ active.forEach(m=>{
+  const div=document.createElement("div");
+  div.className="msg "+(m.role==="user"?"user":"bot");
+  div.textContent=m.content;
+  box.appendChild(div);
+ });
+
+ box.scrollTop=box.scrollHeight;
+}
+
+function openChat(i){
+ active=chats[i].messages.map(m=>({...m}));
+ draw();
+}
+
+function newChat(){
+ active=[];
+ draw();
+ document.getElementById("prompt").focus();
+}
+
+function sendMessage(){
+ const input=document.getElementById("prompt");
+ const value=input.value.trim();
+
+ if(!value)return;
+
+ active.push({role:"user",content:value});
+ input.value="";
+
+ // پاسخ آزمایشی؛ اتصال هوش مصنوعی در مرحله بعد
+ active.push({
+  role:"assistant",
+  content:"پیامت دریافت شد! ✦\n\nمن رابط اولیه VOID AI هستم. برای پاسخ‌های واقعی هوش مصنوعی باید در مرحله بعد یک سرویس AI و بک‌اند امن به پروژه متصل کنیم."
+ });
+
+ const title=active.find(m=>m.role==="user").content.slice(0,30);
+
+ chats.unshift({
+  title:title,
+  messages:active.map(m=>({...m}))
+ });
+
+ chats=chats.slice(0,30);
+
+ save();
+ renderHistory();
+ draw();
+}
+
+document.getElementById("prompt").addEventListener("keydown",e=>{
+ if(e.key==="Enter"&&!e.shiftKey){
+  e.preventDefault();
+  sendMessage();
+ }
+});
+
+load();
+draw();
+</script>
+</body>
+</html>
